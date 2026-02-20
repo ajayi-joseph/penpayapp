@@ -1,50 +1,70 @@
-# Welcome to your Expo app 👋
+# PenPay
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native remittance app prototype built with Expo and TypeScript. Allows users to send money (in USD) to recipients in Kenya, Nigeria, Tanzania, and Uganda, with live currency conversion.
 
-## Get started
+## Features
 
-1. Install dependencies
+- Recipient entry with first/last name validation
+- Country selection (Kenya, Nigeria, Tanzania, Uganda) with per-country phone validation
+- USD amount input (whole numbers only, max $1,000,000)
+- Live currency conversion using [Open Exchange Rates](https://openexchangerates.org) API
+- Converted amount displayed in local currency (KES, NGN, TZS, UGX)
+- Send confirmation with transaction summary
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js (v18+)
+- [Expo CLI](https://docs.expo.dev/get-started/installation/)
+- iOS Simulator, Android Emulator, or [Expo Go](https://expo.dev/go) on a physical device
+
+### Setup
+
+1. Clone the repository and install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Create a `.env` file in the project root with your Open Exchange Rates API key:
+
+   ```
+   EXPO_PUBLIC_EXCHANGE_RATES_API_KEY=your_api_key_here
+   ```
+
+   You can get a free API key at [openexchangerates.org](https://openexchangerates.org/signup/free).
+
+3. Start the app:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+   Then press `i` for iOS Simulator, `a` for Android Emulator, or scan the QR code with Expo Go.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+### Running Tests
 
 ```bash
-npm run reset-project
+npm test
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Project Structure
 
-## Learn more
+```
+app/              - Screens and routing (expo-router)
+components/       - Reusable UI components
+constants/        - Countries, theme colors, API config
+hooks/            - Custom React hooks (form state, exchange rates)
+services/         - API service layer
+types/            - TypeScript type definitions
+utils/            - Validation and currency formatting
+__tests__/        - Unit tests
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Trade-offs and Compromises
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Simulated send**: The send action uses a mock delay rather than a real API call, since no backend endpoint was specified.
+- **No retry UI**: If the exchange rate fetch fails on load, the user sees an error but has no retry button (a page refresh/reload works).
+- **Minimal dark mode**: The app supports light and dark themes via the system theme, but some component styles default to the light palette.
+- **No component tests**: Unit tests cover validation, currency formatting, and the API service. Component/integration tests with `@testing-library/react-native` were not added due to time constraints.
