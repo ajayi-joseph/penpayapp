@@ -96,6 +96,7 @@ export default function SendScreen() {
               onChangeText={setUsdAmount}
               error={errors.usdAmount}
               keyboardType="number-pad"
+              maxLength={7}
               returnKeyType="done"
               placeholder="0"
               suffix="USD"
