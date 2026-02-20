@@ -29,6 +29,8 @@ export function validatePhone(digits: string, country: Country): string | null {
   return null;
 }
 
+const MAX_SEND_USD = 1_000_000;
+
 export function validateAmount(value: string): string | null {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
@@ -37,8 +39,12 @@ export function validateAmount(value: string): string | null {
   if (!/^\d+$/.test(trimmed)) {
     return "Amount must be a whole number";
   }
-  if (parseInt(trimmed, 10) <= 0) {
+  const amount = parseInt(trimmed, 10);
+  if (amount <= 0) {
     return "Amount must be greater than 0";
+  }
+  if (amount > MAX_SEND_USD) {
+    return `Amount cannot exceed $${MAX_SEND_USD.toLocaleString()}`;
   }
   return null;
 }
