@@ -1,98 +1,141 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { LabeledInput } from '@/components/labeled-input';
+import { CountryPicker } from '@/components/country-picker';
+import { SendButton } from '@/components/send-button';
+import { useExchangeRates } from '@/hooks/use-exchange-rates';
+import { useSendForm } from '@/hooks/use-send-form';
+import { useThemeColor } from '@/hooks/use-theme-color';
 
-export default function HomeScreen() {
+export default function SendScreen() {
+  const { rates, loading: ratesLoading, error: ratesError } = useExchangeRates();
+  const {
+    firstName, setFirstName,
+    lastName, setLastName,
+    selectedCountry, handleCountrySelect,
+    phoneDigits, setPhoneDigits, handlePhoneBlur,
+    usdAmount, setUsdAmount,
+    errors,
+    submitState,
+    convertedAmount,
+    isFormDirty,
+    handleSend,
+  } = useSendForm(rates);
+
+  const rateStatusColor = useThemeColor({}, ratesError ? 'error' : 'placeholder');
+
+  const rateDisplay = rates
+    ? `1 USD = ${rates[selectedCountry.currency].toFixed(2)} ${selectedCountry.currency}`
+    : null;
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <ThemedView style={styles.container}>
+            <ThemedText type="title" style={styles.heading}>
+              Send Money
+            </ThemedText>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+            {(ratesLoading || ratesError) && (
+              <ThemedText style={[styles.rateStatus, { color: rateStatusColor }]}>
+                {ratesLoading ? 'Loading exchange rates…' : ratesError}
+              </ThemedText>
+            )}
+
+            <LabeledInput
+              label="First Name"
+              value={firstName}
+              onChangeText={setFirstName}
+              error={errors.firstName}
+              autoCapitalize="words"
+              returnKeyType="next"
+              testID="input-first-name"
+            />
+            <LabeledInput
+              label="Last Name"
+              value={lastName}
+              onChangeText={setLastName}
+              error={errors.lastName}
+              autoCapitalize="words"
+              returnKeyType="next"
+              testID="input-last-name"
+            />
+
+            <View style={styles.phoneRow}>
+              <CountryPicker
+                selected={selectedCountry}
+                onSelect={handleCountrySelect}
+                containerStyle={styles.countryCol}
+              />
+              <LabeledInput
+                label="Phone Number"
+                value={phoneDigits}
+                onChangeText={setPhoneDigits}
+                onBlur={handlePhoneBlur}
+                error={errors.phone}
+                prefix={selectedCountry.dialPrefix}
+                keyboardType="phone-pad"
+                maxLength={selectedCountry.phoneDigits}
+                returnKeyType="next"
+                containerStyle={styles.phoneCol}
+                testID="input-phone"
+              />
+            </View>
+
+            <LabeledInput
+              label="You send"
+              value={usdAmount}
+              onChangeText={setUsdAmount}
+              error={errors.usdAmount}
+              keyboardType="number-pad"
+              returnKeyType="done"
+              placeholder="0"
+              suffix="USD"
+              testID="input-amount"
+            />
+
+            <LabeledInput
+              label="They receive"
+              value={convertedAmount ?? ''}
+              placeholder="—"
+              editable={false}
+              suffix={selectedCountry.currency}
+              testID="display-converted-amount"
+            />
+
+            {rateDisplay ? (
+              <ThemedText style={styles.rateInfo}>{rateDisplay}</ThemedText>
+            ) : null}
+
+            <SendButton
+              onPress={handleSend}
+              loading={submitState !== 'idle'}
+              disabled={!isFormDirty || ratesLoading || !!ratesError}
+            />
+          </ThemedView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  safeArea: { flex: 1 },
+  flex: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  container: { flex: 1, padding: 24 },
+  heading: { marginBottom: 28, marginTop: 8 },
+  rateStatus: { marginBottom: 12, fontSize: 13 },
+  rateInfo: { fontSize: 13, opacity: 0.6, marginBottom: 16, marginTop: -8 },
+  phoneRow: { flexDirection: 'row', gap: 8 },
+  countryCol: { flex: 1 },
+  phoneCol: { flex: 2 },
 });
